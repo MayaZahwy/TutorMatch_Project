@@ -145,6 +145,7 @@ textarea {
 .navbar {
   background: rgba(255, 253, 248, 0.92);
   border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   position: sticky;
   top: 0;
