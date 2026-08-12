@@ -119,13 +119,13 @@ export default function TutorProfileEditPage() {
           <legend>Subjects</legend>
           <div className="grid-2">
             {subjects.map((subject) => (
-              <label key={subject.id} style={{ fontWeight: 400 }}>
+              <label key={subject.id} className="checkbox-row">
                 <input
                   type="checkbox"
                   checked={selectedSubjects.includes(subject.id)}
                   onChange={() => toggleSubject(subject.id)}
-                />{' '}
-                {subject.name}
+                />
+                <span>{subject.name}</span>
               </label>
             ))}
           </div>

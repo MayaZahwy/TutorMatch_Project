@@ -99,7 +99,7 @@ export async function createProfile(userId, data) {
     `INSERT INTO tutors (user_id, bio, hourly_rate, languages, lesson_type)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING id`,
-    [userId, String(bio), Number(hourly_rate), languages.map(String), lesson_type]
+    [userId, String(bio), Number(hourly_rate), languages.map((l) => String(l).trim()).filter(Boolean), lesson_type]
   );
 
   return getTutorById(rows[0].id);
@@ -115,7 +115,9 @@ export async function updateProfile(userId, data) {
   const hourly_rate =
     data.hourly_rate != null ? Number(data.hourly_rate) : existing.hourly_rate;
   const languages =
-    data.languages != null ? data.languages.map(String) : existing.languages;
+    data.languages != null
+      ? data.languages.map((l) => String(l).trim()).filter(Boolean)
+      : existing.languages;
   const lesson_type = data.lesson_type != null ? data.lesson_type : existing.lesson_type;
 
   if (hourly_rate <= 0) {
@@ -214,16 +216,19 @@ export async function searchTutors(query) {
   }
 
   if (language) {
-    values.push(String(language).toLowerCase());
+    values.push(String(language).trim().toLowerCase());
     where.push(`EXISTS (
-      SELECT 1 FROM unnest(t.languages) lang
-      WHERE LOWER(lang) = $${values.length}
+      SELECT 1 FROM unnest(COALESCE(t.languages, ARRAY[]::text[])) AS lang
+      WHERE LOWER(BTRIM(lang)) = $${values.length}
     )`);
   }
 
-  if (lessonType) {
-    values.push(lessonType);
-    where.push(`(t.lesson_type = $${values.length} OR t.lesson_type = 'both' OR $${values.length} = 'both')`);
+  if (lessonType === 'online') {
+    where.push(`t.lesson_type IN ('online', 'both')`);
+  } else if (lessonType === 'in_person') {
+    where.push(`t.lesson_type IN ('in_person', 'both')`);
+  } else if (lessonType === 'both') {
+    where.push(`t.lesson_type = 'both'`);
   }
 
   let having = '';

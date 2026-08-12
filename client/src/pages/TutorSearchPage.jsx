@@ -18,15 +18,17 @@ export default function TutorSearchPage() {
     sort: 'rating',
   });
 
+  const [searched, setSearched] = useState(false);
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     api.subjects().then((data) => setSubjects(data.subjects)).catch((err) => setError(err.message));
-    search();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function search(e) {
     e?.preventDefault();
     setError('');
+    setBusy(true);
     const params = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {
       if (value !== '' && value != null) params.set(key, value);
@@ -34,8 +36,11 @@ export default function TutorSearchPage() {
     try {
       const data = await api.tutors(`?${params.toString()}`);
       setTutors(data.tutors);
+      setSearched(true);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -66,11 +71,11 @@ export default function TutorSearchPage() {
             </select>
           </label>
           <label>
-            Language
+            Teaching language
             <input
               value={filters.language}
               onChange={(e) => update('language', e.target.value)}
-              placeholder="e.g. English"
+              placeholder="e.g. Arabic"
             />
           </label>
           <label>
@@ -136,13 +141,18 @@ export default function TutorSearchPage() {
             </select>
           </label>
         </div>
-        <button className="btn" type="submit">
-          Search
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? 'Searching…' : 'Search'}
         </button>
       </form>
 
       <div className="stack" style={{ marginTop: '1.5rem' }}>
-        {tutors.length === 0 && <p className="muted">No tutors match these filters.</p>}
+        {!searched && (
+          <p className="muted">Set any filters you want, then click Search to see tutors.</p>
+        )}
+        {searched && tutors.length === 0 && (
+          <p className="muted">No tutors match these filters.</p>
+        )}
         <ul className="list">
           {tutors.map((tutor) => (
             <li key={tutor.id} className="card-panel">
